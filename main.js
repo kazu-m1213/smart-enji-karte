@@ -150,14 +150,41 @@ allergyRadios.forEach(radio => {
 document.getElementById('submitBtn').addEventListener('click', () => {
   const form = document.getElementById('karteForm');
 
-  // HTML標準のバリデーション
-  if (!form.reportValidity()) return;
+  // エラー表示のリセット
+  document.querySelectorAll('.error-highlight').forEach(el => el.classList.remove('error-highlight'));
+
+  // ★ ユーザーフレンドリーなカスタムバリデーション
+  if (!form.checkValidity()) {
+    const invalidElements = form.querySelectorAll(':invalid');
+    let firstError = null;
+
+    invalidElements.forEach(el => {
+      if (el.type === 'radio') {
+        const parent = el.closest('div');
+        if (parent) {
+            parent.classList.add('error-highlight');
+            if (!firstError) firstError = parent;
+        }
+      } else {
+        el.classList.add('error-highlight');
+        if (!firstError) firstError = el;
+      }
+    });
+
+    alert("【未入力エラー】\n必須項目（*）で入力されていない箇所があります。赤く強調されている部分を確認してください。");
+    
+    if (firstError) {
+        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return;
+  }
 
   // 基本情報：「主な育児者」のチェック
   const caregivers = document.querySelectorAll('input[name="caregiver"]:checked');
   const caregiverOther = document.getElementById('caregiverOther').value;
   if (caregivers.length === 0 && caregiverOther.trim() === "") {
     alert("【エラー】主な育児者を1つ以上選択するか、「その他」に入力してください。");
+    document.querySelector('.checkbox-group').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
@@ -168,6 +195,8 @@ document.getElementById('submitBtn').addEventListener('click', () => {
     
     if (!isChecked && m === "") {
       alert(`【エラー】${itemName} は、「ヶ月」を選択するか、チェックボックスを選択してください。`);
+      document.getElementById(monthId).classList.add('error-highlight');
+      document.getElementById(monthId).scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     return true;
@@ -185,6 +214,8 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   // 睡眠：「誰と寝るか」のその他チェック
   if (sleepWithSelect.value === 'その他' && sleepWithOther.value.trim() === '') {
     alert("【エラー】寝る時の付き添いで「その他」を選んだ場合は、誰と寝るかを入力してください。");
+    sleepWithOther.classList.add('error-highlight');
+    sleepWithOther.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
@@ -199,6 +230,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   const constipationYes = document.querySelector('input[name="constipation"][value="する"]');
   if (constipationYes && constipationYes.checked && constipationDays.value === "") {
     alert("【エラー】便秘を「する」と選択した場合、何日に一回かを選択してください。");
+    constipationDays.classList.add('error-highlight');
     return;
   }
 
@@ -220,6 +252,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   const allergyYes = document.querySelector('input[name="allergy"][value="有"]');
   if (allergyYes && allergyYes.checked && allergyDetail.value.trim() === '') {
     alert("【エラー】アレルギーが「有」の場合は、詳細を詳しく記入してください。");
+    allergyDetail.classList.add('error-highlight');
     return;
   }
 
@@ -247,7 +280,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
 
   // 配列を「・〇〇」の箇条書きHTMLに変換するヘルパー関数
   const formatList = (arr) => {
-    if (!arr || arr.length === 0) return '特になし';
+    if (!arr || arr.length === 0) return 'なし';
     return arr.map(item => `<div class="print-list-item">・${item}</div>`).join('');
   };
 
@@ -271,16 +304,16 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   // --- 左カラム：食事・睡眠・排泄 ---
   document.getElementById('p-eatStyle').innerHTML = formatList(getCheckVals('eatStyle'));
   document.getElementById('p-breakfast').innerText = `${getRadioVal('breakfast')} （量：${getRadioVal('mealAmount')}）`;
-  document.getElementById('p-dislikes').innerText = getVal('dislikes') || '特になし';
-  document.getElementById('p-mealOther').innerText = getVal('mealOther') || '特になし';
+  document.getElementById('p-dislikes').innerText = getVal('dislikes') || 'なし';
+  document.getElementById('p-mealOther').innerText = getVal('mealOther') || 'なし';
 
   document.getElementById('p-sleepTime').innerHTML = `<div class="print-list-item">・起床：${getVal('wakeTime')}頃</div><div class="print-list-item">・就寝：${getVal('sleepTime')}頃</div>`;
   let sleepWith = getVal('sleepWithSelect');
   if (sleepWith === 'その他') sleepWith = getVal('sleepWithOther');
   document.getElementById('p-nap').innerHTML = `<div class="print-list-item">・昼寝：${getVal('napTime')}</div><div class="print-list-item">・誰と：${sleepWith}</div>`;
   document.getElementById('p-sleepStyle').innerHTML = formatList(getCheckVals('sleepStyle'));
-  document.getElementById('p-sleepHabit').innerText = getVal('sleepHabit') || '特になし';
-  document.getElementById('p-sleepOther').innerText = getVal('sleepOther') || '特になし';
+  document.getElementById('p-sleepHabit').innerText = getVal('sleepHabit') || 'なし';
+  document.getElementById('p-sleepOther').innerText = getVal('sleepOther') || 'なし';
 
   document.getElementById('p-diaper').innerText = getRadioVal('diaper');
   document.getElementById('p-toiletStyle').innerHTML = formatList(getCheckVals('toiletStyle'));
@@ -290,17 +323,17 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   if (getRadioVal('constipation') === 'する') poopStr += `<br>（便秘：${getVal('constipationDays')}日に1回）`;
   else poopStr += `<br>（便秘：しない）`;
   document.getElementById('p-poop').innerHTML = poopStr;
-  document.getElementById('p-toiletOther').innerText = getVal('toiletOther') || '特になし';
+  document.getElementById('p-toiletOther').innerText = getVal('toiletOther') || 'なし';
 
   // --- 右カラム：着脱・言葉・遊び ---
   document.getElementById('p-clothes').innerText = getRadioVal('clothes');
   document.getElementById('p-clothesStyle').innerHTML = formatList(getCheckVals('clothesStyle'));
   document.getElementById('p-cleanStyle').innerHTML = formatList(getCheckVals('cleanStyle'));
   document.getElementById('p-teeth').innerText = getRadioVal('teeth');
-  document.getElementById('p-cleanOther').innerText = getVal('cleanOther') || '特になし';
+  document.getElementById('p-cleanOther').innerText = getVal('cleanOther') || 'なし';
 
   document.getElementById('p-wordStyle').innerHTML = formatList(getCheckVals('wordStyle'));
-  document.getElementById('p-wordOther').innerText = getVal('wordOther') || '特になし';
+  document.getElementById('p-wordOther').innerText = getVal('wordOther') || 'なし';
 
   document.getElementById('p-playEnv').innerHTML = `<div class="print-list-item">・安全な遊び場：${getRadioVal('playground')}</div><div class="print-list-item">・近所の友だち：${getRadioVal('friends')}</div>`;
   document.getElementById('p-playStyle').innerHTML = formatList(getCheckVals('playStyle'));
@@ -310,7 +343,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   if (getVal('playOutdoor')) favPlay.push(`戸外：${getVal('playOutdoor')}`);
   if (getVal('playIndoor')) favPlay.push(`室内：${getVal('playIndoor')}`);
   document.getElementById('p-favoritePlay').innerHTML = formatList(favPlay);
-  document.getElementById('p-playOther').innerText = getVal('playOther') || '特になし';
+  document.getElementById('p-playOther').innerText = getVal('playOther') || 'なし';
 
   // --- アレルギー・保護者から ---
   let allergyStatus = getRadioVal('allergy');
@@ -319,7 +352,7 @@ document.getElementById('submitBtn').addEventListener('click', () => {
   } else {
     document.getElementById('p-allergy').innerText = '無';
   }
-  document.getElementById('p-parentNotes').innerText = getVal('parentNotes') || '特になし';
+  document.getElementById('p-parentNotes').innerText = getVal('parentNotes') || 'なし';
 
   // ブラウザのネイティブ印刷ダイアログ（PDF作成）を呼び出し
   window.print();
@@ -340,3 +373,64 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   // ページをリロードして初期状態に戻す
   location.reload();
 });
+
+// --------------------------------------------------
+// 5. 開発用：テストデータ一括入力
+// --------------------------------------------------
+const testFillBtn = document.getElementById('testFillBtn');
+if (testFillBtn) {
+  testFillBtn.addEventListener('click', () => {
+    // 基本情報
+    document.getElementById('schoolName').value = '成羽こども園';
+    document.getElementById('childName').value = '高梁 太郎';
+    document.getElementById('childNameKana').value = 'たかはし たろう';
+    document.getElementById('birthYear').value = '2021';
+    document.getElementById('birthMonth').value = '4';
+    document.getElementById('birthDay').value = '1';
+    document.querySelector('input[name="caregiver"][value="母"]').checked = true;
+    document.getElementById('nickname').value = 'たろちゃん';
+    document.getElementById('neckYear').value = '0';
+    document.getElementById('neckMonth').value = '3';
+    document.getElementById('walkYear').value = '1';
+    document.getElementById('walkMonth').value = '1';
+
+    // 食事
+    document.querySelector('input[name="eatStyle"][value="一人で食べる"]').checked = true;
+    document.querySelector('input[name="breakfast"][value="食べる"]').checked = true;
+    document.querySelector('input[name="mealAmount"][value="普通"]').checked = true;
+
+    // 睡眠
+    document.getElementById('wakeTime').value = '07:30';
+    document.getElementById('sleepTime').value = '21:00';
+    document.getElementById('napTime').value = 'しない';
+    document.getElementById('sleepWithSelect').value = '一人で寝る';
+
+    // 排泄
+    document.querySelector('input[name="diaper"][value="使用していない"]').checked = true;
+    document.querySelector('input[name="toiletStyle"][value="事前に知らせる"]').checked = true;
+    document.querySelector('input[name="bedwetting"][value="でない"]').checked = true;
+    document.getElementById('poopCount').value = '1';
+    document.querySelector('input[name="constipation"][value="しない"]').checked = true;
+
+    // 着脱・清潔
+    document.querySelector('input[name="clothes"][value="自分でできる"]').checked = true;
+    document.querySelector('input[name="teeth"][value="している"]').checked = true;
+
+    // 言葉
+    document.querySelector('input[name="wordStyle"][value="普通に話せる"]').checked = true;
+
+    // 遊び
+    document.querySelector('input[name="playground"][value="ある"]').checked = true;
+    document.querySelector('input[name="friends"][value="いる"]').checked = true;
+    document.querySelector('input[name="playStyle"][value="活発に遊ぶ"]').checked = true;
+    document.querySelector('input[name="cleanup"][value="できる"]').checked = true;
+
+    // アレルギー
+    document.querySelector('input[name="allergy"][value="無"]').checked = true;
+    
+    // その他自由記述
+    document.getElementById('parentNotes').value = 'いつも元気に遊んでいます。よろしくお願いいたします。';
+
+    alert('テストデータを自動入力しました！\n下部の「PDFを作成して保存」を押してテストしてください。');
+  });
+}
